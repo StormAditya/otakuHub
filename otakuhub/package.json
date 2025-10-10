@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "predeploy": "npm run build",
+    "deploy": "echo \"Built to docs/ — push to GitHub and enable Pages from the docs/ folder\"",
     "lint": "eslint .",
     "preview": "vite preview"
   },

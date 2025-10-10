@@ -55,6 +55,13 @@ const SparklesIcon = ({ className }) => (
   </svg>
 );
 
+const InformationCircleIcon = ({ className }) => (
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className={className}>
+        <path strokeLinecap="round" strokeLinejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z" />
+    </svg>
+);
+
+
 // --- HELPER COMPONENTS ---
 
 const LoadingSpinner = () => {
@@ -150,7 +157,11 @@ const RankingsPage = ({ navigate, contentType }) => {
                 if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
                 const data = await response.json();
                 
-                setRankings(prev => currentPage === 1 ? data.data : [...prev, ...data.data]);
+                const newItems = data.data || [];
+                setRankings(prev => {
+                    const combined = currentPage === 1 ? newItems : [...prev, ...newItems];
+                    return combined.filter((v,i,a)=>a.findIndex(t=>(t.mal_id === v.mal_id))===i);
+                });
                 setHasNextPage(data.pagination?.has_next_page);
             } catch (e) {
                 setError(e.message);
@@ -246,7 +257,8 @@ const TrendingPage = ({ navigate, contentType }) => {
                 if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
                 const data = await response.json();
                 const sortedData = data.data.sort((a, b) => b.members - a.members);
-                setTrending(sortedData);
+                const uniqueData = sortedData.filter((v,i,a)=>a.findIndex(t=>(t.mal_id === v.mal_id))===i)
+                setTrending(uniqueData);
             } catch (e) {
                 setError(e.message);
             } finally {
@@ -331,7 +343,11 @@ const SearchPage = ({ navigate, contentType }) => {
                 const response = await fetch(apiUrl);
                 if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
                 const data = await response.json();
-                setResults(prev => page === 1 ? data.data : [...prev, ...data.data]);
+                const newItems = data.data || [];
+                setResults(prev => {
+                    const combined = page === 1 ? newItems : [...prev, ...newItems];
+                    return combined.filter((v,i,a)=>a.findIndex(t=>(t.mal_id === v.mal_id))===i);
+                });
                 setHasNextPage(data.pagination?.has_next_page);
                 setCurrentPage(page);
             } catch (e) {
@@ -359,7 +375,11 @@ const SearchPage = ({ navigate, contentType }) => {
             const response = await fetch(apiUrl);
             if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
             const data = await response.json();
-            setResults(prev => [...prev, ...data.data]);
+            const newItems = data.data || [];
+            setResults(prev => {
+                const combined = [...prev, ...newItems];
+                return combined.filter((v,i,a)=>a.findIndex(t=>(t.mal_id === v.mal_id))===i);
+            });
             setHasNextPage(data.pagination?.has_next_page);
             setCurrentPage(nextPage);
         } catch (e) {
@@ -478,7 +498,8 @@ const UpcomingPage = ({ navigate, contentType }) => {
                 const response = await fetch(url);
                 if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
                 const data = await response.json();
-                setSchedule(data.data);
+                const uniqueData = data.data.filter((v,i,a)=>a.findIndex(t=>(t.mal_id === v.mal_id))===i);
+                setSchedule(uniqueData);
             } catch (e) {
                 setError(e.message);
             } finally {
@@ -546,6 +567,38 @@ const WebsitesPage = ({ contentType }) => {
     );
 };
 
+const AboutPage = () => {
+    const teamMembers = [
+      { name: 'Aditya Desai', initials: 'AD' },
+      { name: 'Abodh Panchal', initials: 'AP' },
+      { name: 'Akarsh Sunil', initials: 'AS' },
+      { name: 'Abhishek Chaudhary', initials: 'AC' },
+    ];
+
+    return (
+        <PageWrapper title="About OtakuHub">
+            <div className="about-content">
+                <p className="about-description">
+                    OtakuHub is a passion project created by a team of dedicated anime and manga enthusiasts. Our goal is to provide a clean, fast, and feature-rich platform for fans to discover, track, and discuss their favorite series.
+                </p>
+                <h2 className="team-title">Meet the Team</h2>
+                <div className="team-grid">
+                    {teamMembers.map(member => (
+                        <div key={member.name} className="team-member-card">
+                            <img
+                                src={`https://placehold.co/128x128/EFEFEF/777777?text=${member.initials}`}
+                                alt={member.name}
+                                className="team-member-avatar"
+                            />
+                            <h3 className="team-member-name">{member.name}</h3>
+                        </div>
+                    ))}
+                </div>
+            </div>
+        </PageWrapper>
+    );
+};
+
 const GeminiFeatureBox = ({ details, contentType }) => {
     const [geminiResponse, setGeminiResponse] = useState('');
     const [geminiLoading, setGeminiLoading] = useState(false);
@@ -556,7 +609,6 @@ const GeminiFeatureBox = ({ details, contentType }) => {
         setGeminiError(null);
         setGeminiResponse('');
         
-        // Basic exponential backoff
         let attempt = 0;
         const maxAttempts = 5;
         const initialDelay = 1000;
@@ -576,11 +628,11 @@ const GeminiFeatureBox = ({ details, contentType }) => {
                 });
 
                 if (!response.ok) {
-                    if (response.status === 429) { // Throttling
+                    if (response.status === 429) { 
                          const delay = initialDelay * Math.pow(2, attempt);
                          await new Promise(resolve => setTimeout(resolve, delay));
                          attempt++;
-                         continue; // retry
+                         continue;
                     }
                     throw new Error(`API call failed with status: ${response.status}`);
                 }
@@ -592,11 +644,11 @@ const GeminiFeatureBox = ({ details, contentType }) => {
                 } else {
                     throw new Error("No content received from Gemini.");
                 }
-                break; // success
+                break; 
             } catch (error) {
                 console.error("Gemini API call error:", error);
                 setGeminiError(error.message);
-                break; // permanent error, stop retrying
+                break; 
             } finally {
                 if (attempt >= maxAttempts-1) {
                     setGeminiLoading(false);
@@ -785,7 +837,7 @@ export default function App() {
     
     const handleContentTypeChange = (newType) => {
       setContentType(newType);
-      if(page.current !== 'home' && page.current !== 'search' && page.current !== 'rankings' && page.current !== 'trending' && page.current !== 'schedules' && page.current !== 'websites') {
+      if(!['home', 'search', 'rankings', 'trending', 'schedules', 'websites', 'about'].includes(page.current)) {
           navigate('rankings', null, newType);
       }
     };
@@ -798,6 +850,7 @@ export default function App() {
             case 'search': return <SearchPage navigate={navigate} contentType={contentType} />;
             case 'schedules': return <UpcomingPage navigate={navigate} contentType={contentType} />;
             case 'websites': return <WebsitesPage contentType={contentType} />;
+            case 'about': return <AboutPage />;
             case 'details': return <DetailsPage animeId={page.selectedId} contentType={page.selectedContentType} onBack={goBack} />;
             default: return <HomePage navigate={navigate} />;
         }
@@ -1285,6 +1338,53 @@ export default function App() {
                 font-size: 0.875rem;
                 word-break: break-all;
             }
+
+            /* --- ABOUT PAGE --- */
+            .about-content {
+                background-color: white;
+                padding: 1.5rem;
+                border-radius: 0.75rem;
+                box-shadow: var(--shadow-md);
+                border: 1px solid var(--color-gray-200);
+            }
+            .about-description {
+                color: var(--color-gray-700);
+                line-height: 1.6;
+                font-size: 1.125rem;
+                max-width: 65ch;
+                margin: 0 auto 2rem auto;
+                text-align: center;
+            }
+            .team-title {
+                font-size: 1.75rem;
+                font-weight: bold;
+                text-align: center;
+                margin-bottom: 2rem;
+                color: var(--color-gray-800);
+            }
+            .team-grid {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 2rem;
+                max-width: 50rem;
+                margin: 0 auto;
+            }
+            .team-member-card {
+                text-align: center;
+            }
+            .team-member-avatar {
+                width: 8rem;
+                height: 8rem;
+                border-radius: 9999px;
+                margin: 0 auto 1rem auto;
+                box-shadow: var(--shadow-lg);
+                border: 3px solid white;
+            }
+            .team-member-name {
+                font-size: 1.125rem;
+                font-weight: 600;
+                color: var(--color-gray-800);
+            }
             
             /* --- DETAILS PAGE --- */
             .details-layout { display: flex; flex-direction: column; gap: 2rem; }
@@ -1434,6 +1534,7 @@ export default function App() {
                 .upcoming-date { width: 33.33%; margin-bottom: 0; }
                 .upcoming-details { width: 66.67%; }
                 .websites-grid { grid-template-columns: repeat(2, 1fr); }
+                .team-grid { grid-template-columns: repeat(4, 1fr); }
                 .details-layout { flex-direction: row; }
                 .details-sidebar { width: 33.33%; }
                 .details-main { width: 66.67%; }
@@ -1475,6 +1576,7 @@ export default function App() {
                         <NavLink pageName="search" label="Search" icon={<SearchIcon className="icon-md"/>} />
                         <NavLink pageName="schedules" label="Upcoming" icon={<CalendarIcon className="icon-md"/>} />
                         <NavLink pageName="websites" label="Websites" icon={<GlobeAltIcon className="icon-md"/>} />
+                        <NavLink pageName="about" label="About" icon={<InformationCircleIcon className="icon-md"/>} />
                     </div>
                 </nav>
                 <main className="main-content">
